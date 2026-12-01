@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { DailyListening, HeatmapCell } from "@/lib/queries";
 import { BarChart3, Clock3 } from "lucide-react";
 
@@ -11,6 +12,23 @@ interface ListeningChartsProps {
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function ListeningCharts({ daily, heatmap }: ListeningChartsProps) {
+  const [tooltip, setTooltip] = useState<{
+    text: string;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const showTooltip = (e: React.MouseEvent<HTMLElement>, text: string) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltip({
+      text,
+      x: rect.left + rect.width / 2,
+      y: rect.top - 8,
+    });
+  };
+
+  const hideTooltip = () => setTooltip(null);
+
   // Compute max for scaling daily chart
   const maxDailyMinutes = Math.max(...daily.map((d) => d.minutes), 1);
   const maxHeatmapStreams = Math.max(...heatmap.map((h) => h.streamCount), 1);
@@ -26,6 +44,14 @@ export function ListeningCharts({ daily, heatmap }: ListeningChartsProps) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {tooltip && (
+        <div
+          style={{ left: tooltip.x, top: tooltip.y }}
+          className="fixed -translate-x-1/2 -translate-y-full bg-[#252525] text-white text-[10px] px-2 py-1 rounded shadow-lg pointer-events-none whitespace-nowrap z-50 border border-[#444]"
+        >
+          {tooltip.text}
+        </div>
+      )}
       {/* Daily Listening Volume */}
       <div className="bg-[#121212] border border-[#242424] rounded-2xl p-5 flex flex-col justify-between">
         <div className="flex items-center justify-between pb-3 border-b border-[#202020] mb-4">
@@ -42,18 +68,16 @@ export function ListeningCharts({ daily, heatmap }: ListeningChartsProps) {
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="h-48 flex items-end gap-1.5 pt-4 pb-1 overflow-x-auto">
+            <div className="h-48 flex items-end gap-1.5 pt-4 pb-1 overflow-x-auto" onScroll={hideTooltip}>
               {daily.map((d) => {
                 const heightPct = Math.max(Math.round((d.minutes / maxDailyMinutes) * 100), 4);
                 return (
                   <div
                     key={d.date}
+                    onMouseEnter={(e) => showTooltip(e, `${d.date}: ${d.minutes}m (${d.countedStreams} streams)`)}
+                    onMouseLeave={hideTooltip}
                     className="h-full flex-1 min-w-[20px] max-w-[42px] flex flex-col items-center gap-1 group relative cursor-pointer"
                   >
-                    {/* Tooltip on hover */}
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-10 bg-[#252525] text-white text-[10px] px-2 py-1 rounded shadow-lg pointer-events-none whitespace-nowrap z-20 border border-[#404040]">
-                      {d.date}: {d.minutes}m ({d.countedStreams} streams)
-                    </div>
                     <div className="w-full bg-[#1e1e1e] rounded-t-md h-full flex items-end overflow-hidden">
                       <div
                         style={{ height: `${heightPct}%` }}
@@ -90,7 +114,7 @@ export function ListeningCharts({ daily, heatmap }: ListeningChartsProps) {
           </div>
         </div>
 
-        <div className="overflow-x-auto pb-1">
+        <div className="overflow-x-auto pb-1" onScroll={hideTooltip}>
           <div className="min-w-[420px]">
             {/* Hour header (sample every 3 hours) */}
             <div className="grid grid-cols-[36px_repeat(24,1fr)] gap-1 mb-1 text-[9px] text-[#555] text-center">
@@ -113,13 +137,12 @@ export function ListeningCharts({ daily, heatmap }: ListeningChartsProps) {
                     return (
                       <div
                         key={cell.hourOfDay}
-                        className={`h-5 rounded-sm transition-transform hover:scale-125 relative group cursor-pointer ${colorClass}`}
-                      >
-                        {/* Tooltip */}
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 left-1/2 -translate-x-1/2 bg-[#252525] text-white text-[10px] px-2 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-30 border border-[#444]">
-                          {dayName} {cell.hourOfDay}:00 — {cell.streamCount} streams ({cell.minutes}m)
-                        </div>
-                      </div>
+                        onMouseEnter={(e) =>
+                          showTooltip(e, `${dayName} ${cell.hourOfDay}:00 — ${cell.streamCount} streams (${cell.minutes}m)`)
+                        }
+                        onMouseLeave={hideTooltip}
+                        className={`h-5 rounded-sm transition-transform hover:scale-125 relative cursor-pointer ${colorClass}`}
+                      />
                     );
                   })}
                 </div>
