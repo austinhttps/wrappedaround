@@ -48,7 +48,7 @@ export function ListeningCharts({ daily, heatmap }: ListeningChartsProps) {
                 return (
                   <div
                     key={d.date}
-                    className="flex-1 min-w-[20px] max-w-[42px] flex flex-col items-center gap-1 group relative cursor-pointer"
+                    className="h-full flex-1 min-w-[20px] max-w-[42px] flex flex-col items-center gap-1 group relative cursor-pointer"
                   >
                     {/* Tooltip on hover */}
                     <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-10 bg-[#252525] text-white text-[10px] px-2 py-1 rounded shadow-lg pointer-events-none whitespace-nowrap z-20 border border-[#404040]">
